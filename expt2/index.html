@@ -176,7 +176,7 @@ const calc4=()=>{const rb=num(S.e1.rb),rl=num(S.e4.rl);return S.e4.rows.map(r=>{
 // 反転増幅：β は 4.1 の傾き（なければ「予想線の β」）。理論値は V_CE = V_CC − β(V_BB − V_BE)R_L/R_b
 const beta4=k=>{const f=fitLine(calc1().map(o=>[o[k].ib,o[k].ic]).filter(p=>p[0]>=2&&ok(p[1])));return f&&f.m>0?{b:f.m*1000,src:'4.1 の傾き'}:{b:beta(),src:'仮の値'}};
 const theo=(v,b)=>v.vcc-b*v.ib/1000*num(S.e4.rl);
-const gain4=(d,k)=>{const q=d.map(o=>o[k]).filter(v=>ok(v.vbb)&&ok(v.vce)&&v.vbb>=.69&&v.vbb<=1.01),p=q.filter(v=>!v.sat),f=fitLine(p.map(v=>[v.vbb,v.vce]));return f?{m:f.m,k:f.k,n:f.n,cut:q.length-p.length,lo:Math.min(...p.map(v=>v.vbb)),hi:Math.max(...p.map(v=>v.vbb))}:null};
+const gain4=(d,k)=>{const q=d.map(o=>o[k]).filter(v=>ok(v.vbb)&&ok(v.vce)&&v.vbb>=.69&&v.vbb<=1.01),p=q.filter(v=>v.vce>=.3),f=fitLine(p.map(v=>[v.vbb,v.vce]));return f?{m:f.m,k:f.k,n:f.n,cut:q.length-p.length,lo:Math.min(...p.map(v=>v.vbb)),hi:Math.max(...p.map(v=>v.vbb))}:null};
 const bis=(f,a,b)=>{for(let i=0;i<50;i++){const m=(a+b)/2;f(m)>0?b=m:a=m}return(a+b)/2};
 const loadOut=(vbb,vcc)=>{const vbe=bis(v=>v+2e4*ibOf(v)-vbb,0,.8),ib=ibOf(vbe);return[vbe,bis(v=>icOut(ib,v)*1e3-(vcc-v),0,vcc)]}; // R_b=20 kΩ，R_L=1 kΩ
 const calc2=()=>S.e2.rows.map(r=>{const v=num(r.s);return S.e2.ib.map((_,j)=>{const ic=num(r['i'+j]);return{v,ic,p:ic*v}})});
@@ -286,7 +286,7 @@ e4:{name:'反転増幅（1 kΩ）',charts:['vbbvce','loadline','ibicl','vbevce']
       const p=d.map(o=>o[k]).filter(v=>ok(v.vbb)&&ok(v.vce)).sort((x,y)=>x.vbb-y.vbb);
       const be=beta4(k),th=p.filter(v=>ok(v.ib)).map(v=>[v,theo(v,be.b)]).filter(q=>q[1]>=0),gn=gain4(d,k);
       if(th.length>1){const o={color:c.color,w:1.6,dash:'7 4',fit:1,name:`理論値 ${c.vcc} V`};ta.push({...o,pts:th.map(q=>[q[0].vbb,q[1]])});tb.push({...o,pts:th.map(q=>[q[0].vbe,q[1]]).sort((x,y)=>x[0]-y[0])})}
-      if(gn)av.push(`<tr><td>${name}</td><td><b>${sig(gn.m)}</b></td><td><b>${sig(-be.b*rl/num(S.e1.rb))}</b></td><td>${sig(be.b)}（${be.src}）</td><td>${sig(gn.lo)}–${sig(gn.hi)} V の${gn.n}点${gn.cut?`（飽和の${gn.cut}点を除く）`:''}</td></tr>`);
+      if(gn)av.push(`<tr><td>${name}</td><td><b>${sig(gn.m)}</b></td><td><b>${sig(-be.b*rl/num(S.e1.rb))}</b></td><td>${sig(be.b)}（${be.src}）</td><td>${sig(gn.lo)}–${sig(gn.hi)} V の${gn.n}点${gn.cut?`（V_CE < 0.3 V の${gn.cut}点を除く）`:''}</td></tr>`);
       if(p.length){const s=p.find(v=>v.sat),z=p[p.length-1];res.push(`<tr><td>${name}</td><td>${s?sig(s.vbb)+' V':'なし'}</td><td>${sig(z.vce)} V</td><td>${sig(Math.max(...p.map(v=>v.ic)))} mA</td><td>${sig(vcc/rl)} mA</td></tr>`)}}
     const xs=range(0,1.5,75),pr=C1.flatMap((c,i)=>P(i?'':`予想 β=${sig(beta())}`,xs.map(v=>[v,loadOut(v,c.vcc)[1]]))),pb=C1.flatMap((c,i)=>P(i?'':`予想 β=${sig(beta())}`,xs.map(v=>loadOut(v,c.vcc))));
     const VCE={min:0,max:10,step:2,label:'V_CE [V]',tex:'$V_{\\mathrm{CE}}$ [V]'};
@@ -307,7 +307,7 @@ e4:{name:'反転増幅（1 kΩ）',charts:['vbbvce','loadline','ibicl','vbevce']
     specs.ibicl={id:'ibicl',file:'負荷の有無_IB-IC',title:'I_B – I_C 特性（負荷の有無）',x:{min:0,max:50,step:10,label:'I_B [µA]',tex:'$I_{\\mathrm B}$ [$\\mu$A]'},y:IC(15),series:[...B,...N],lines:[],tip:p=>`I_B ${sig(p[0])} µA，I_C ${sig(p[1])} mA`};
     msg(m.length?'w1':'',m.length?m.slice(0,3).join('／'):'V_BB を 0 → 1.5 V と上げながら、V_BE と V_CE を入力してください。');
     $('#res').innerHTML=res.length?sb(`<table><thead><tr><th>条件</th><th>飽和し始めた V_BB</th><th>最後の V_CE</th><th>I_C の最大</th><th>上限 V_CC/R_L</th></tr></thead><tbody>${res.join('')}</tbody></table><p class="hint">飽和し始めた V_BB は、V_CE が V_BE より小さくなった最初の測定点です。グラフの Q は入力中の行の動作点で、行を選んでいないときは V_CE が V_CC の半分に最も近い点です。</p>`):'';
-    if(av.length)$('#res').innerHTML=sb(`<table><thead><tr><th>電圧増幅率</th><th>実験<br>ΔV_CE/ΔV_BB</th><th>計算<br>−βR_L/R_b</th><th>使った β</th><th>使った点</th></tr></thead><tbody>${av.join('')}</tbody></table><p class="hint" style="margin-bottom:14px">実験値は V_BB = 0.7〜1.0 V の直線の傾き。グラフの理論値は V_CE = V_CC − β(V_BB − V_BE)R_L/R_b で、0 V より小さくなる範囲（飽和して式が使えない）は描いていません。</p>`)+$('#res').innerHTML;
+    if(av.length)$('#res').innerHTML=sb(`<table><thead><tr><th>電圧増幅率</th><th>実験<br>ΔV_CE/ΔV_BB</th><th>計算<br>−βR_L/R_b</th><th>使った β</th><th>使った点</th></tr></thead><tbody>${av.join('')}</tbody></table><p class="hint" style="margin-bottom:14px">実験値は V_BB = 0.7〜1.0 V の直線の傾き。V_CE が 0.3 V 未満まで下がりきった点は直線から外れるので除きます。グラフの理論値は V_CE = V_CC − β(V_BB − V_BE)R_L/R_b で、0 V より小さくなる範囲（飽和して式が使えない）は描いていません。</p>`)+$('#res').innerHTML;
     if(xq.length)$('#res').innerHTML+=sb(`<table style="margin-top:14px"><thead><tr><th>4.2 の曲線と<br>負荷線の交点</th>${C1.map(c=>`<th>${c.vcc} V：V_CE</th><th>I_C</th>`).join('')}</tr></thead><tbody>${xq.map(q=>`<tr><td>I_B = ${esc(q.t)} µA</td>${q.at.map(p=>p?`<td>${p[0].toFixed(2)} V</td><td>${p[1].toFixed(2)} mA</td>`:'<td>—</td><td>—</td>').join('')}</tr>`).join('')}</tbody></table>`)}},
 e2:{name:'4.2 出力特性',charts:['vceic'],
   html:()=>`<p class="msg" id="msg" style="margin-top:0"></p>
