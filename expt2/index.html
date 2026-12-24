@@ -98,6 +98,8 @@ footer{padding:0 28px 32px;font-size:13px;color:var(--sub)}
 body.drag main{outline:2px dashed var(--pen);outline-offset:-6px}
 @media(hover:none){.rowx{opacity:1}td input{padding-block:8px}.txt,.btn{padding-block:9px}}
 @media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}.charts{position:static;order:-1}}
+body[data-tab=e4] td input{min-width:4.6em}
+@media(max-width:1050px){body[data-tab=e4] .charts{order:0}}
 @media(max-width:600px){header,main,footer{padding-left:16px;padding-right:16px}nav button{padding:8px 10px}svg.plot{height:240px}.pair{grid-template-columns:minmax(0,1fr)}}
 @media print{.btn,.txt,nav,.hint,.add,.x,.opt,footer{display:none}.charts{position:static}}
 </style>
@@ -139,11 +141,14 @@ const V2=['0','0.1','0.2','0.3','0.5','0.7','1.0','2.0','3.0','4.0','5.0','6.0',
 const F3=['10','30','100','300','1000','3000','10000','30000','100000','300000','1000000','3000000','10000000','25000000'];
 const INIT={
   e1:()=>({rb:'20',rows:V1.map(s=>({s}))}),
+  e4:()=>({rl:'1',va:'5',vb:'10',rows:V1.map(s=>({s}))}),
   e2:()=>({ib:['0','20','40','60','80'],rows:V2.map(s=>({s}))}),
   e3:()=>({f:'10',rows:F3.map(s=>({s})),csv:null,csvName:''})};
-const fresh=()=>({v:1,tab:'e1',date:today(),rank:'',temp:'',beta:'300',pred:true,e1:INIT.e1(),e2:INIT.e2(),e3:INIT.e3()});
+const fresh=()=>({v:1,tab:'e1',date:today(),rank:'',temp:'',beta:'300',pred:true,e1:INIT.e1(),e2:INIT.e2(),e3:INIT.e3(),e4:INIT.e4()});
 const valid=d=>d&&d.v===1&&['e1','e2','e3'].every(k=>d[k]&&Array.isArray(d[k].rows))&&Array.isArray(d.e2.ib)&&d.e2.ib.length===5;
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch{} if(!valid(S))S=fresh();
+// 「4.1追加」がなかったころの記録には空の欄を足す
+const mig=d=>{if(!d.e4||!Array.isArray(d.e4.rows))d.e4=INIT.e4();return d};mig(S);
 const save=()=>{const el=$('#saved');try{localStorage.setItem(KEY,JSON.stringify(S));el.className='';el.textContent='自動保存 '+new Date().toLocaleTimeString('ja-JP')}
   catch{el.className='ng';el.textContent='自動保存できません。「バックアップ」で保存してください'}};
 const toast=(m,undo)=>{const t=$('#toast');t.textContent=m;t.className='toast on'+(undo?' act':'');
@@ -163,6 +168,11 @@ const C1=[{k:'a',vcc:5,color:'--s1',mk:'o'},{k:'b',vcc:10,color:'--s2',mk:'s'}];
 const calc1=()=>{const rb=num(S.e1.rb);return S.e1.rows.map(r=>{const o={};for(const{k}of C1){
   const blank=!String(r[k+1]??'').trim(), vbb=blank?num(r.s):num(r[k+1]),vbe=num(r[k+2]),ic=num(r[k+3]),ib=(vbb-vbe)/rb*1000;
   o[k]={vbb,vbe,ic,ib,hfe:ib>.5&&ic>0?ic/ib*1000:NaN}}return o})};
+const calc4=()=>{const rb=num(S.e1.rb),rl=num(S.e4.rl);return S.e4.rows.map(r=>{const o={};for(const{k}of C1){
+  const blank=!String(r[k+1]??'').trim(),vcc=num(S.e4['v'+k]),vbb=blank?num(r.s):num(r[k+1]),vbe=num(r[k+2]),vce=num(r[k+3]),ib=(vbb-vbe)/rb*1000,ic=(vcc-vce)/rl;
+  o[k]={vcc,vbb,vbe,vce,ib,ic,sat:vce<vbe,hfe:ib>.5&&ic>0?ic/ib*1000:NaN}}return o})};
+const bis=(f,a,b)=>{for(let i=0;i<50;i++){const m=(a+b)/2;f(m)>0?b=m:a=m}return(a+b)/2};
+const loadOut=(vbb,vcc)=>{const vbe=bis(v=>v+2e4*ibOf(v)-vbb,0,.8),ib=ibOf(vbe);return[vbe,bis(v=>icOut(ib,v)*1e3-(vcc-v),0,vcc)]}; // R_b=20 kΩ，R_L=1 kΩ
 const calc2=()=>S.e2.rows.map(r=>{const v=num(r.s);return S.e2.ib.map((_,j)=>{const ic=num(r['i'+j]);return{v,ic,p:ic*v}})});
 const pts3=()=>{const wrap=p=>S.e3.nowrap||!(p>30)?p:p-360;
   const src=S.e3.csv||S.e3.rows.map(r=>[num(r.s),num(r.g),num(r.p)]);return src.map((r,i)=>({f:r[0],g:r[1],p:wrap(r[2]),i})).filter(o=>o.f>0).sort((a,b)=>a.f-b.f)};
@@ -174,13 +184,14 @@ const calc3=()=>{const e=S.e3,vs=num(e.vs),vo=num(e.vo),A=vo/vs*1000,o={A,G:20*M
   return o};
 
 /* ---------- グラフ ---------- */
-const specs={}, focusRow={i:-1};
+const specs={}, focusRow={i:-1};let qRow=-1; // qRow：動作点を表示する行
 const nice=(lo,hi,n)=>{const r=(hi-lo)/n,p=10**Math.floor(Math.log10(r)),e=r/p;return p*(e>5?10:e>2?5:e>1?2:1)};
 const dom=(a,vals)=>{vals=vals.filter(v=>ok(v)&&(!a.log||v>0));let lo=Math.min(a.min,...vals),hi=Math.max(a.max,...vals);
   if(a.log)return{...a,lo:lo<a.min*.98?10**Math.floor(Math.log10(lo)):lo,hi:hi>a.max*1.02?10**Math.ceil(Math.log10(hi)):Math.max(a.max,Math.min(hi,a.max*1.02))};
   const tol=(a.max-a.min)*.02;if(lo>a.min-tol)lo=a.min;if(hi<a.max+tol)hi=a.max;const st=a.step&&(hi-lo)/a.step<=9?a.step:nice(lo,hi,6);if(lo<a.min)lo=Math.floor(lo/st)*st;if(hi>a.max)hi=Math.ceil(hi/st)*st;return{...a,lo,hi,st}};
 const MARK={o:(x,y,c,r=4.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`,
   s:(x,y,c,r=4.5)=>`<rect x="${x-r+.5}" y="${y-r+.5}" width="${2*r-1}" height="${2*r-1}" fill="var(--bg)" stroke="${c}" stroke-width="2.2"/>`};
+MARK.x=(x,y,c,r=4.5)=>`<path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x-r} ${y+r}L${x+r} ${y-r}" stroke="${c}" stroke-width="2"/>`;
 const render=(sp,W,H)=>{
   const L=62,R=sp.endLabels?58:14,T=10,B=44,all=sp.series.flatMap(s=>s.pts);
   const X=dom(sp.x,all.map(p=>p[0])),Y=dom(sp.y,all.map(p=>p[1]));
@@ -206,7 +217,7 @@ const render=(sp,W,H)=>{
   return{g,hit}};
 const draw=id=>{const sp=specs[id],f=$('#fig-'+id);if(!f)return;const sv=$('svg.plot',f),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const r=render(sp,W,H);sv.innerHTML=r.g;sp.hit=r.hit;
   const it=[...sp.series.filter(s=>s.pts.length&&sp.series.length>1&&!sp.endLabels).map(s=>`<span><svg width="14" height="12">${MARK[s.mk||'o'](7,6,`var(${s.color})`,4)}</svg>${sb(esc(s.name))}</span>`),
-    ...sp.lines.filter(l=>l.name).map(l=>`<span><svg width="22" height="12"><path d="M0 6H22" stroke="var(${l.color})" stroke-width="2" ${l.dash?`stroke-dasharray="${l.dash}"`:''}/></svg>${esc(l.name)}</span>`)];
+    ...sp.lines.filter(l=>l.name).map(l=>`<span><svg width="22" height="12"><path d="M0 6H22" stroke="var(${l.color})" stroke-width="2" ${l.dash?`stroke-dasharray="${l.dash}"`:''}/></svg>${sb(esc(l.name))}</span>`)];
   $('.lg',f).innerHTML=it.join('')};
 const cssVal=()=>{const o={};for(const r of document.styleSheets[0].cssRules)if(r.selectorText===':root'){for(const k of r.style)if(k.startsWith('--'))o[k]=r.style.getPropertyValue(k).trim();break}return o}; // 書き出しは常に明るい配色
 const svgText=id=>{const c=cssVal(),W=720,H=430,h=focusRow.i;focusRow.i=-1;const g=render(specs[id],W,H).g;focusRow.i=h;
@@ -251,6 +262,43 @@ e1:{name:'4.1 入力特性',charts:['vbeib','ibic'],
     specs.ibic={id:'ibic',file:'IB-IC',title:'I_B – I_C 特性',x:{min:0,max:50,step:10,label:'I_B [µA]',tex:'$I_{\\mathrm B}$ [$\\mu$A]'},y:IC(15),series:S2,lines:[...P(`予想 β=${sig(beta())}`,[[0,0],[42,42*beta()/1000]]),...fits],tip:p=>`I_B ${sig(p[0])} µA，I_C ${sig(p[1])} mA`};
     msg(m.length?'w1':'',m.length?m.slice(0,3).join('／'):'V_BB を 0 → 1.5 V と上げながら、V_BE と I_C を入力してください。');
     $('#res').innerHTML=res.length?sb(`<table><thead><tr><th>条件</th><th>β（傾き）</th><th>α</th><th>規格との比較</th><th>使った点</th></tr></thead><tbody>${res.join('')}</tbody></table><p class="hint">β は I_B ≥ 2 µA の点の直線近似の傾き、α = β/(1+β)。規格の測定条件は V_CE = 6 V、I_C = 2 mA。</p>`):''}},
+e4:{name:'4.1追加 負荷抵抗',charts:['vbbvce','loadline','ibicl','vbevce'],
+  html:()=>`<div class="fields">${fld('rl','R_L 実測値','T','kΩ')}${fld('va','V_CC（5 V）実測','T','V')}${fld('vb','V_CC（10 V）実測','T','V')}</div><p class="msg" id="msg"></p>
+  <div class="scroll"><table id="tbl"><thead><tr><th>設定</th>${C1.map(c=>`<th colspan="6" class="gl">V_CC = ${c.vcc} V</th>`).join('')}<th rowspan="2" class="x"></th></tr><tr><th>V_BB<small>V</small></th>${C1.map(()=>'<th class="gl">V_BB<small>実測 V</small></th><th>V_BE<small>V</small></th><th>V_CE<small>V</small></th><th>I_B<small>µA</small></th><th>I_C<small>mA</small></th><th>I_C/I_B<small>倍</small></th>').join('')}</tr></thead><tbody>
+  ${TAB().rows.map((r,i)=>`<tr><td class="set">${inp(i,'s','','設定VBB')}</td>${C1.map(c=>`<td class="gl">${inp(i,c.k+1,r.s,'VBB')}</td><td>${inp(i,c.k+2,'','VBE')}</td><td>${inp(i,c.k+3,'','VCE')}</td><td class="c" data-c="${c.k}ib${i}"></td><td class="c" data-c="${c.k}ic${i}"></td><td class="c" data-c="${c.k}h${i}"></td>`).join('')}${rowX(i)}</tr>`).join('')}</tbody></table></div>
+  ${addUI('追加する V_BB [V]','1.15')}${HINT}<p class="hint">I_B =（V_BB − V_BE）/ R_b（R_b は 4.1 のタブの値）、I_C =（V_CC − V_CE）/ R_L で計算します。* は V_CE が V_BE より小さい点（飽和）です。</p><div class="res" id="res"></div>`,
+  update(){const d=calc4(),m=[],res=[],rl=num(S.e4.rl),L=[],A=[],B=[],D=[],N=[];
+    d.forEach((o,i)=>C1.forEach(c=>{const v=o[c.k];put(c.k+'ib'+i,ok(v.ib)?v.ib.toFixed(2):'');put(c.k+'ic'+i,ok(v.ic)?v.ic.toFixed(3):'');put(c.k+'h'+i,ok(v.hfe)?sig(v.hfe)+(v.sat?'*':''):'');
+      if(v.ib<-.5)m.push(`${i+1}行目（${c.vcc} V）：V_BE が V_BB より大きいです。入力欄か単位を確認`);
+      if(v.vce>v.vcc*1.03)m.push(`${i+1}行目（${c.vcc} V）：V_CE が V_CC より大きいです。入力欄か V_CC の実測値を確認`)}));
+    const d1=calc1();
+    for(const c of C1){const k=c.k,name=`V_CC = ${c.vcc} V`,tex=`$V_{\\mathrm{CC}}=${c.vcc}$ V`,vcc=num(S.e4['v'+k]);
+      const g=(x,y)=>d.map((o,i)=>[o[k][x],o[k][y],i]).filter(p=>ok(p[0])&&ok(p[1])).sort((p,q)=>p[0]-q[0]),mk={name,tex,color:c.color,mk:c.mk};
+      A.push({...mk,pts:g('vbb','vce'),join:1});D.push({...mk,pts:g('vbe','vce'),join:1});L.push({...mk,pts:g('vce','ic')});
+      B.push({...mk,name:name+'（負荷あり）',tex:tex+'（負荷あり）',pts:g('ib','ic'),join:1});
+      N.push({name:name+'（4.1 負荷なし）',tex:tex+'（負荷なし）',color:'--pred',mk:c.mk,pts:d1.map(o=>[o[k].ib,o[k].ic,-2]).filter(p=>ok(p[0])&&ok(p[1])).sort((p,q)=>p[0]-q[0])});
+      const p=d.map(o=>o[k]).filter(v=>ok(v.vbb)&&ok(v.vce)).sort((x,y)=>x.vbb-y.vbb);
+      if(p.length){const s=p.find(v=>v.sat),z=p[p.length-1];res.push(`<tr><td>${name}</td><td>${s?sig(s.vbb)+' V':'なし'}</td><td>${sig(z.vce)} V</td><td>${sig(Math.max(...p.map(v=>v.ic)))} mA</td><td>${sig(vcc/rl)} mA</td></tr>`)}}
+    const xs=range(0,1.5,75),pr=C1.flatMap((c,i)=>P(i?'':`予想 β=${sig(beta())}`,xs.map(v=>[v,loadOut(v,c.vcc)[1]]))),pb=C1.flatMap((c,i)=>P(i?'':`予想 β=${sig(beta())}`,xs.map(v=>loadOut(v,c.vcc))));
+    const VCE={min:0,max:10,step:2,label:'V_CE [V]',tex:'$V_{\\mathrm{CE}}$ [V]'};
+    specs.vbbvce={id:'vbbvce',file:'負荷あり_VBB-VCE',leg:'south west',title:'V_BB – V_CE 特性（入力と出力）',x:{min:0,max:1.5,step:.3,label:'V_BB [V]',tex:'$V_{\\mathrm{BB}}$ [V]'},y:VCE,series:A,lines:pr,tip:p=>`V_BB ${sig(p[0])} V，V_CE ${sig(p[1])} V`};
+    specs.vbevce={id:'vbevce',file:'負荷あり_VBE-VCE',leg:'south west',title:'V_BE – V_CE 特性',x:VBE,y:VCE,series:D,lines:pb,tip:p=>`V_BE ${sig(p[0],4)} V，V_CE ${sig(p[1])} V`};
+    // 4.2 の曲線（未測定なら予想）と負荷線の交点
+    const c2=calc2(),cur=S.e2.ib.map((t,j)=>({ib:num(t),t,pts:c2.map(q=>[q[j].v,q[j].ic]).filter(p=>ok(p[0])&&ok(p[1])).sort((p,q)=>p[0]-q[0])})).filter(q=>q.ib>0),real=cur.some(q=>q.pts.length>1);
+    const bg=real?cur.filter(q=>q.pts.length>1):S.pred?cur.map(q=>({...q,pts:[...range(0,.5,40),...range(.6,10,20)].map(v=>[v,icOut(q.ib*1e-6,v)*1e3])})):[];
+    const cross=(p,vcc)=>{const h=q=>q[1]-(vcc-q[0])/rl;for(let i=1;i<p.length;i++){const u=h(p[i-1]),w=h(p[i]);if(u<0&&w>=0){const t=u/(u-w),v=p[i-1][0]+t*(p[i][0]-p[i-1][0]);return[v,(vcc-v)/rl]}}return null};
+    const xq=real?bg.map(q=>({t:q.t,at:C1.map(c=>cross(q.pts,num(S.e4['v'+c.k])))})):[];
+    const mid=k=>{let b=-1,e=1/0;d.forEach((o,i)=>{const v=o[k],g=Math.abs(v.vce-v.vcc/2);if(ok(v.ic)&&g<e){e=g;b=i}});return b};
+    specs.loadline={id:'loadline',file:'負荷線と動作点',leg:'north east',title:'負荷線と動作点 Q',x:VCE,y:{...IC(12),step:2},
+      series:[...L,...(real?[{name:'4.2 の曲線との交点',color:'--ink',mk:'x',pts:xq.flatMap(q=>q.at.filter(Boolean).map(p=>[p[0],p[1],-2]))}]:[])],
+      get lines(){if(focusRow.i>=0)qRow=focusRow.i;const o=bg.map((q,i)=>({pts:q.pts,color:'--pred',w:1.2,dash:real?'':'5 4',fit:real,name:i?'':real?'4.2 の出力特性':`予想の出力特性 β=${sig(beta())}`,label:{text:`${q.t} µA`,at:[9.9,q.pts[q.pts.length-1][1]+.25]}}));
+        if(!(rl>0))return o;for(const c of C1){const v=num(S.e4['v'+c.k]);if(!ok(v))continue;o.push({pts:[[0,v/rl],[v,0]],color:c.color,w:1.8,fit:1,name:`負荷線 ${c.vcc} V`});
+          const p=ok(d[qRow]?.[c.k].ic)?d[qRow][c.k]:d[mid(c.k)]?.[c.k];if(p)o.push({pts:[[0,p.ic],[p.vce,p.ic],[p.vce,0]],color:c.color,w:1.3,dash:'3 3',fit:1,name:`Q（${c.vcc} V）：V_CE ${p.vce.toFixed(2)} V，I_C ${p.ic.toFixed(2)} mA`,label:{text:'Q',at:[p.vce+.15,p.ic+.45,'start']}})}
+        return o},tip:p=>`V_CE ${sig(p[0])} V，I_C ${sig(p[1])} mA`};
+    specs.ibicl={id:'ibicl',file:'負荷の有無_IB-IC',title:'I_B – I_C 特性（負荷の有無）',x:{min:0,max:50,step:10,label:'I_B [µA]',tex:'$I_{\\mathrm B}$ [$\\mu$A]'},y:IC(15),series:[...B,...N],lines:[],tip:p=>`I_B ${sig(p[0])} µA，I_C ${sig(p[1])} mA`};
+    msg(m.length?'w1':'',m.length?m.slice(0,3).join('／'):'V_BB を 0 → 1.5 V と上げながら、V_BE と V_CE を入力してください。');
+    $('#res').innerHTML=res.length?sb(`<table><thead><tr><th>条件</th><th>飽和し始めた V_BB</th><th>最後の V_CE</th><th>I_C の最大</th><th>上限 V_CC/R_L</th></tr></thead><tbody>${res.join('')}</tbody></table><p class="hint">飽和し始めた V_BB は、V_CE が V_BE より小さくなった最初の測定点です。グラフの Q は入力中の行の動作点で、行を選んでいないときは V_CE が V_CC の半分に最も近い点です。</p>`):'';
+    if(xq.length)$('#res').innerHTML+=sb(`<table style="margin-top:14px"><thead><tr><th>4.2 の曲線と<br>負荷線の交点</th>${C1.map(c=>`<th>${c.vcc} V：V_CE</th><th>I_C</th>`).join('')}</tr></thead><tbody>${xq.map(q=>`<tr><td>I_B = ${esc(q.t)} µA</td>${q.at.map(p=>p?`<td>${p[0].toFixed(2)} V</td><td>${p[1].toFixed(2)} mA</td>`:'<td>—</td><td>—</td>').join('')}</tr>`).join('')}</tbody></table>`)}},
 e2:{name:'4.2 出力特性',charts:['vceic'],
   html:()=>`<p class="msg" id="msg" style="margin-top:0"></p>
   <div class="scroll"><table id="tbl"><thead><tr><th rowspan="2">V_CE<small>V</small></th><th colspan="5" class="gl">I_C [mA]</th><th rowspan="2" class="gl">400 mWに<br>なる I_C<small>mA</small></th><th rowspan="2" class="x"></th></tr><tr>${S.e2.ib.map((b,j)=>`<th class="${j?'':'gl'}">I_B <input data-ib="${j}" value="${esc(b)}" inputmode="decimal" aria-label="IBの条件${j+1}"><small>µA</small></th>`).join('')}</tr></thead><tbody>
@@ -292,7 +340,7 @@ e3:{name:'4.3 増幅回路',charts:['gain','phase'],
 const put=(k,v)=>{const td=$(`[data-c="${k}"]`);if(td)td.textContent=v};
 const msg=(c,t)=>{const m=$('#msg');m.className='msg '+c;m.innerHTML=sb(esc(t))};
 const update=()=>{T[S.tab].update();for(const i of $$('#tbl td input'))i.classList.toggle('ng',!!i.value.trim()&&!ok(num(i.value)));T[S.tab].charts.forEach(draw)};
-const show=()=>{focusRow.i=-1;$('nav').innerHTML=Object.entries(T).map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${t.name}</button>`).join('');
+const show=()=>{focusRow.i=-1;document.body.dataset.tab=S.tab;$('nav').innerHTML=Object.entries(T).map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${t.name}</button>`).join('');
   $('#rec').innerHTML=common();$('.data').innerHTML=sb(T[S.tab].html());
   $('.charts').innerHTML=optUI()+T[S.tab].charts.map(id=>`<figure id="fig-${id}"><figcaption><span class="tt"></span><span class="lg"></span><button class="txt mini" data-png="${id}">PNGで保存</button><button class="txt mini" data-pgf="${id}">LaTeXをコピー</button></figcaption><svg class="plot" role="img" ${T[S.tab].charts.length===1?'style="height:min(560px,64vh)"':''}></svg><div class="tip"></div></figure>`).join('');
   update();for(const id of T[S.tab].charts){$(`#fig-${id} .tt`).innerHTML=sb(esc(specs[id].title));$(`#fig-${id} svg.plot`).setAttribute('aria-label',specs[id].title)}};
@@ -301,7 +349,7 @@ const show=()=>{focusRow.i=-1;$('nav').innerHTML=Object.entries(T).map(([k,t])=>
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){S.tab=t;show();save()}};
 const D=$('.data');
 const onInput=e=>{const t=e.target,d=t.dataset;
-  if(d.r!==undefined){TAB().rows[d.r][d.k]=t.value;if(d.k==='s'&&S.tab==='e1')for(const c of C1)$(`[data-r="${d.r}"][data-k="${c.k}1"]`).placeholder=t.value}
+  if(d.r!==undefined){TAB().rows[d.r][d.k]=t.value;if(d.k==='s'&&(S.tab==='e1'||S.tab==='e4'))for(const c of C1)$(`[data-r="${d.r}"][data-k="${c.k}1"]`).placeholder=t.value}
   else if(d.ib!==undefined)S.e2.ib[d.ib]=t.value;
   else if(d.f)(d.o==='S'?S:TAB())[d.f]=d.f==='pred'?t.checked:d.f==='nowrap'?!!t.value:t.value;
   else return;update();save()};
@@ -314,7 +362,7 @@ const sortRows=()=>{const key=r=>{const v=num(r.s);return ok(v)?v:Number.MAX_VAL
 const rebuild=(row,k)=>{const x=$('.scroll')?.scrollLeft||0;show();const n=$('.scroll');if(n)n.scrollLeft=x;if(row)go(TAB().rows.indexOf(row),k)};
 const resort=()=>{const a=document.activeElement?.dataset||{},row=a.r===undefined?null:TAB().rows[a.r];if(sortRows()){rebuild(row,a.k);save()}};
 const addRow=()=>{const el=$('#addv'),v=num(el.value);if(!ok(v)||(S.tab==='e3'&&v<=0)){toast('追加する値を数字で入れてください');el.focus();return}
-  const k=S.tab==='e1'?(lastK[0]==='b'?'b2':'a2'):S.tab==='e2'?(/^i\d$/.test(lastK)?lastK:'i0'):'g';
+  const k=S.tab==='e1'||S.tab==='e4'?(lastK[0]==='b'?'b2':'a2'):S.tab==='e2'?(/^i\d$/.test(lastK)?lastK:'i0'):'g';
   let row=TAB().rows.find(r=>num(r.s)===v);if(row)toast('その値の行はすでにあります');else{row={s:el.value.normalize('NFKC').trim()};TAB().rows.push(row);sortRows()}
   rebuild(row,k);save()};
 const dropRow=i=>{const t=S.tab,[row]=TAB().rows.splice(i,1);rebuild();save();toast(`${row.s||'空'} の行を削除しました`,()=>{S.tab=t;TAB().rows.push(row);sortRows();rebuild();save()})};
@@ -335,7 +383,7 @@ const loadCSV=(text,name)=>{const L=text.replace(/^\ufeff/,'').split(/\r?\n/).fi
   const H=R[hi],fi=H.findIndex(c=>/freq|周波数/i.test(c)),gi=H.findIndex(c=>/mag|gain|dB|ゲイン/i.test(c)),pi=H.findIndex(c=>/phase|位相/i.test(c));
   const p=R.slice(hi+1).map(r=>[num(r[fi]),num(r[gi]),pi<0?NaN:num(r[pi])]).filter(r=>r[0]>0&&ok(r[1]));if(!p.length){toast('数値の行がありません');return}
   S.e3.csv=p;S.e3.csvName=name;S.tab='e3';show();save();toast(`${p.length}点を読み込みました`)};
-const restore=t=>{let d;try{d=JSON.parse(t)}catch{}if(!valid(d)){toast('このファイルは実験2のバックアップではありません');return}if(confirm('今の記録をバックアップの内容に置き換えますか？')){S=d;show();save();toast('復元しました')}};
+const restore=t=>{let d;try{d=JSON.parse(t)}catch{}if(!valid(d)){toast('このファイルは実験2のバックアップではありません');return}if(confirm('今の記録をバックアップの内容に置き換えますか？')){S=mig(d);show();save();toast('復元しました')}};
 const take=async f=>{if(!f)return;const t=await f.text();/\.json$/i.test(f.name)?restore(t):loadCSV(t,f.name)};
 $('#file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
@@ -345,6 +393,7 @@ $('#bak').onclick=()=>dl(`実験2_記録_${S.date||today()}.json`,JSON.stringify
 $('#clr').onclick=()=>{if(confirm(`「${T[S.tab].name}」の入力をすべて消しますか？元に戻せません。`)){S[S.tab]=INIT[S.tab]();show();save()}};
 const csvText=()=>{const t=S.tab,q=v=>/[",\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v??'';let R;
   if(t==='e1'){const d=calc1();R=[['設定VBB[V]',...C1.flatMap(c=>['VBB[V]','VBE[V]','IC[mA]','IB[uA]','IC/IB'].map(h=>`${c.vcc}V:${h}`))],...d.map((o,i)=>[S.e1.rows[i].s,...C1.flatMap(c=>[S.e1.rows[i][c.k+1],S.e1.rows[i][c.k+2],S.e1.rows[i][c.k+3],ok(o[c.k].ib)?o[c.k].ib.toFixed(3):'',sig(o[c.k].hfe,4)])]),[],['Rb[kΩ]',S.e1.rb]]}
+  else if(t==='e4'){const d=calc4(),e=S.e4;R=[['設定VBB[V]',...C1.flatMap(c=>['VBB[V]','VBE[V]','VCE[V]','IB[uA]','IC[mA]','IC/IB'].map(h=>`${c.vcc}V:${h}`))],...d.map((o,i)=>[e.rows[i].s,...C1.flatMap(c=>{const r=e.rows[i],v=o[c.k];return[r[c.k+1],r[c.k+2],r[c.k+3],ok(v.ib)?v.ib.toFixed(3):'',ok(v.ic)?v.ic.toFixed(4):'',sig(v.hfe,4)]})]),[],['Rb[kΩ]',S.e1.rb],['RL[kΩ]',e.rl],['VCC実測[V]',e.va,e.vb]]}
   else if(t==='e2')R=[['VCE[V]',...S.e2.ib.map(b=>`IC[mA] IB=${b}uA`)],...S.e2.rows.map(r=>[r.s,...S.e2.ib.map((_,j)=>r['i'+j])])];
   else{const e=S.e3,c=calc3();R=[['VCC[V]',e.vcc],['VCG[V]',e.vcg],['f[kHz]',e.f],['vs[mVp-p]',e.vs],['vCG[Vp-p]',e.vo],['dt[us]',e.dt],['RB2[kΩ]',e.rb2],['増幅度',sig(c.A,4)],['ゲイン[dB]',ok(c.G)?c.G.toFixed(2):''],[],['周波数[Hz]','ゲイン[dB]','位相[deg]'],...(e.csv?e.csv.map(r=>r.map(v=>ok(v)?+v.toPrecision(7):'')):e.rows.map(r=>[r.s,r.g,r.p]))]}
   R.push(['日付',S.date],['ランク',S.rank],['室温[℃]',S.temp]);return R.map(r=>r.map(q).join(',')).join('\r\n')};
