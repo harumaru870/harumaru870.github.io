@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実験2 測定記録</title>
+<style>
+:root{color-scheme:light;
+  --bg:#fff;--ink:#111;--sub:#555;--pen:#0b3fa8;--rule:#111;--line:#d9d9d9;--grid:#e6e6e6;--axis:#111;--row:#f4f4f4;
+  --s1:#0b3fa8;--s2:#111;--o0:#0b3fa8;--o1:#0b3fa8;--o2:#0b3fa8;--o3:#0b3fa8;--o4:#0b3fa8;
+  --bad:#c8102e;--mark:#ffe45c;--pred:#777}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#171717;--ink:#ececec;--sub:#a8a8a8;--pen:#9dbdff;--rule:#cfcfcf;--line:#383838;--grid:#2c2c2c;--axis:#cfcfcf;--row:#222;
+  --s1:#9dbdff;--s2:#ececec;--o0:#9dbdff;--o1:#9dbdff;--o2:#9dbdff;--o3:#9dbdff;--o4:#9dbdff;
+  --bad:#ff5a5f;--mark:#ffe45c;--pred:#999}}
+/* 黒＝用紙に印刷された部分と計算値、青＝自分が書いた値、黄と赤＝定格の警告だけ */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Helvetica Neue",Arial,"Hiragino Sans","Noto Sans JP",sans-serif}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+:focus-visible{outline:2px solid var(--pen);outline-offset:1px}
+i.q{font-family:"STIX Two Text","Times New Roman",serif;font-size:1.1em;line-height:1}
+sub{font-size:.7em;line-height:0}
+header{padding:14px 28px 0;border-bottom:2px solid var(--rule)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px}
+h1{font-size:19px;line-height:1.3;margin:0}
+h2{font-size:15px;margin:0 0 8px}
+nav{display:flex;margin-top:12px}
+nav button{border:0;background:none;padding:6px 16px;cursor:pointer}
+nav button:hover{text-decoration:underline;text-underline-offset:4px}
+nav button[aria-selected=true]{background:var(--rule);color:var(--bg);font-weight:600;text-decoration:none}
+.sp{flex:1}
+#saved{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}#saved.ng{color:var(--bad);font-weight:700;font-size:14px}
+.txt{border:0;background:none;padding:4px 0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:4px}
+.txt:hover{text-decoration-color:currentColor}
+.files{display:flex;flex-wrap:wrap;gap:0 18px;align-items:baseline}
+.btn{border:1px solid var(--rule);background:var(--bg);padding:3px 12px;cursor:pointer}
+.btn:hover{background:var(--rule);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 44px;padding:18px 28px 28px;max-width:1560px;align-items:start}
+.charts{position:sticky;top:14px;display:grid;gap:14px}
+.fields{display:flex;flex-wrap:wrap;gap:4px 24px}
+.fields label{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.fields input,.fields select,.form input{width:4.6em;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:2px 3px;font-size:16px;color:var(--pen)}
+.fields input{text-align:center}.fields select,.fields input[type=date]{width:auto}
+.fields input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--ink)}
+.opt{font-size:13px;color:var(--sub)}.opt input,.opt select{font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#tbl,.res table,.form{border-top:2px solid var(--rule);border-bottom:2px solid var(--rule)}
+th{font-weight:600;font-size:14px;line-height:1.35;padding:5px 7px;white-space:nowrap;text-align:right;vertical-align:bottom}
+#tbl thead tr:last-child th,#tbl th[rowspan],.res thead th{border-bottom:1px solid var(--rule)}
+th[colspan]{text-align:center;border-bottom:1px solid var(--rule)}
+th small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+td{border-bottom:1px solid var(--line);padding:0;text-align:right}
+tr:last-child td{border-bottom:0}
+.gl{border-left:1px solid var(--rule)}
+#tbl tbody tr:hover,#tbl tbody tr:focus-within{background:var(--row)}
+td input,th input{width:100%;min-width:3.4em;border:0;background:transparent;text-align:right;padding:4px 7px;font-size:16px;line-height:1.4;color:var(--pen)}
+th input{min-width:2.4em;width:2.6em;text-align:center;border-bottom:1px solid var(--rule);padding:0 2px}
+td input::placeholder{color:var(--sub);opacity:.65}
+td input:focus{background:var(--bg);outline:2px solid var(--pen);outline-offset:-2px}
+td input.ng{color:var(--bad);text-decoration:underline wavy}
+td.set input{color:var(--ink)}
+td.c{padding:4px 7px;font-size:16px;white-space:nowrap;min-width:3.2em}
+td.c:empty::after{content:"–";color:var(--sub);opacity:.5}
+td.x,th.x{width:26px;min-width:26px;padding:0;text-align:center}
+.rowx{border:0;background:none;color:var(--sub);width:26px;height:28px;font-size:16px;line-height:1;cursor:pointer;opacity:0}
+tr:hover .rowx,tr:focus-within .rowx,.rowx:focus-visible{opacity:1}.rowx:hover{color:var(--bad)}
+.add{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-top:10px}
+.add input{width:5em;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:2px 3px;font-size:16px;text-align:center;color:var(--pen)}
+.add input::placeholder{color:var(--sub);opacity:.55}
+td.w1{background:var(--mark)}td.w1 input{color:#111}
+td.w2{background:#c8102e}td.w2 input{color:#fff;font-weight:700}
+td.w1 input:focus,td.w2 input:focus{background:transparent;outline-color:var(--ink)}
+.msg{margin:12px 0 10px}
+.msg.w1{background:var(--mark);color:#111;padding:5px 10px}
+.msg.w2{background:#c8102e;color:#fff;font-weight:700;font-size:16px;padding:9px 12px}
+.hint{font-size:12px;color:var(--sub);margin:8px 0 0;max-width:62em}
+.res{margin-top:22px;overflow-x:auto}.res:empty{display:none}.res table{width:auto}
+.res td,.res th{padding:4px 14px 4px 0}.res td+td,.res th+th{padding-left:14px}.res td:first-child,.res th:first-child{text-align:left}
+.res b{font-size:16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px 32px;align-items:start;margin-bottom:26px}
+.pair .res{margin:0}.pair .res table{width:100%}.pair .res td{padding-right:0;height:32px}
+.form td{padding:0;height:32px}.form td:first-child{text-align:left;white-space:nowrap}.form td:last-child{text-align:left;width:4.4em;padding-left:8px;color:var(--sub)}
+.form input{width:100%;border:0;text-align:right}
+figure{margin:0;position:relative}
+figcaption{display:flex;flex-wrap:wrap;gap:0 16px;align-items:baseline;font-weight:600}
+.lg{display:flex;flex-wrap:wrap;gap:0 14px;font-weight:400;font-size:13px;flex:1}
+.lg svg{vertical-align:-1px;margin-right:4px}
+.mini{font-size:12px;font-weight:400;color:var(--sub);padding:3px 0}
+.mini:hover{color:var(--ink)}
+svg.plot{display:block;width:100%;height:clamp(210px,calc(50vh - 122px),360px)}
+.tip{position:absolute;pointer-events:none;display:none;background:var(--ink);color:var(--bg);font-size:13px;padding:2px 8px;white-space:nowrap;z-index:3}
+footer{padding:0 28px 32px;font-size:13px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;opacity:0;pointer-events:none}
+.toast.on{opacity:1}.toast.on.act{pointer-events:auto}
+.toast button{margin-left:14px;border:0;background:none;color:inherit;text-decoration:underline;font-weight:600;cursor:pointer;padding:0}
+body.drag main{outline:2px dashed var(--pen);outline-offset:-6px}
+@media(hover:none){.rowx{opacity:1}td input{padding-block:8px}.txt,.btn{padding-block:9px}}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}.charts{position:static;order:-1}}
+@media(max-width:600px){header,main,footer{padding-left:16px;padding-right:16px}nav button{padding:8px 10px}svg.plot{height:240px}.pair{grid-template-columns:minmax(0,1fr)}}
+@media print{.btn,.txt,nav,.hint,.add,.x,.opt,footer{display:none}.charts{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>実験2 測定記録</h1>
+    <div class="fields" id="rec"></div>
+    <span class="sp"></span>
+    <span id="saved" role="status"></span>
+    <div class="files">
+      <button class="txt" id="csv">CSVを保存</button>
+      <button class="txt" id="bak">バックアップ</button>
+      <button class="txt" id="rest">復元</button>
+    </div>
+  </div>
+  <nav role="tablist"></nav>
+</header>
+<main><section class="data"></section><section class="charts"></section></main>
+<footer><button class="txt" id="clr">このタブの入力をすべて消去</button></footer>
+<input type="file" id="file" hidden accept=".json,.csv,.txt">
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+const KEY='expt2.record.v1', $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 全角数字・全角マイナス・カンマも受け付ける
+const num=s=>{s=String(s??'').normalize('NFKC').replace(/[−ー―–]/g,'-').replace(/[,\s]/g,'');return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN};
+const ok=Number.isFinite, sig=(v,n=3)=>!ok(v)?'':v===0?'0':Math.abs(v)>=10**n?String(Math.round(v)):String(+v.toPrecision(n));
+const hz=f=>!ok(f)?'—':f>=1e6?sig(f/1e6)+' MHz':f>=1e3?sig(f/1e3)+' kHz':sig(f)+' Hz';
+const SB=/([VIRAv])_([A-Za-z0-9]{1,2})(?![A-Za-z0-9])/g, sb=h=>h.replace(SB,'<i class="q">$1</i><sub>$2</sub>'), svb=h=>h.replace(SB,'<tspan font-family="STIX Two Text,Times New Roman,serif" font-style="italic" font-size="110%">$1</tspan><tspan font-size="72%" dy="3">$2</tspan><tspan dy="-3">​</tspan>');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const RANK={O:[70,140],Y:[120,240],GR:[200,400],BL:[350,700]};
+
+/* ---------- 状態と保存 ---------- */
+const V1=['0','0.40','0.50','0.55','0.60','0.65','0.70','0.80','0.90','1.00','1.10','1.20','1.30','1.40','1.50'];
+const V2=['0','0.1','0.2','0.3','0.5','0.7','1.0','2.0','3.0','4.0','5.0','6.0','8.0','10.0'];
+const F3=['10','30','100','300','1000','3000','10000','30000','100000','300000','1000000','3000000','10000000','25000000'];
+const INIT={
+  e1:()=>({rb:'20',rows:V1.map(s=>({s}))}),
+  e2:()=>({ib:['0','20','40','60','80'],rows:V2.map(s=>({s}))}),
+  e3:()=>({f:'10',rows:F3.map(s=>({s})),csv:null,csvName:''})};
+const fresh=()=>({v:1,tab:'e1',date:today(),rank:'',temp:'',beta:'300',pred:true,e1:INIT.e1(),e2:INIT.e2(),e3:INIT.e3()});
+const valid=d=>d&&d.v===1&&['e1','e2','e3'].every(k=>d[k]&&Array.isArray(d[k].rows))&&Array.isArray(d.e2.ib)&&d.e2.ib.length===5;
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch{} if(!valid(S))S=fresh();
+const save=()=>{const el=$('#saved');try{localStorage.setItem(KEY,JSON.stringify(S));el.className='';el.textContent='自動保存 '+new Date().toLocaleTimeString('ja-JP')}
+  catch{el.className='ng';el.textContent='自動保存できません。「バックアップ」で保存してください'}};
+const toast=(m,undo)=>{const t=$('#toast');t.textContent=m;t.className='toast on'+(undo?' act':'');
+  if(undo){const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{t.className='toast';undo()};t.append(b)}
+  clearTimeout(t.h);t.h=setTimeout(()=>t.className='toast',undo?8000:2200)};
+
+/* ---------- 予想線（予習ノートと同じ仮定の計算値） ---------- */
+const VT=.02585, IB0=10e-6/Math.exp(.625/VT), VA=100, beta=()=>num(S.beta)>0?num(S.beta):300;
+const ibOf=v=>IB0*(Math.exp(v/VT)-1);
+const icOut=(ib,v,b=beta())=>{const e=Math.exp(-v/VT);return b*ib*(1+v/VA)*(1-e)/(1+b/5*e)};
+const range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+const BODE=[[10,23.83,-152.5],[12.5893,24.42,-148.6],[15.8489,25.20,-144.5],[19.9526,26.18,-140.7],[25.1189,27.35,-137.6],[31.6228,28.65,-135.7],[39.8107,30.03,-135.1],[50.1187,31.42,-135.9],[63.0957,32.73,-138.2],[79.4328,33.90,-141.6],[100,34.90,-145.8],[125.893,35.69,-150.4],[158.489,36.28,-155.0],[199.526,36.71,-159.3],[251.189,37.01,-163.0],[316.228,37.20,-166.3],[398.107,37.33,-169.0],[501.187,37.42,-171.2],[630.957,37.47,-173.0],[794.328,37.51,-174.4],[1000,37.53,-175.6],[1258.93,37.54,-176.5],[1584.89,37.55,-177.2],[1995.26,37.56,-177.9],[2511.89,37.56,-178.3],[3162.28,37.56,-178.7],[3981.07,37.56,-179.1],[5011.87,37.56,-179.4],[6309.57,37.56,-179.6],[7943.28,37.56,-179.8],[10000,37.56,-180.1],[12589.3,37.56,-180.3],[15848.9,37.56,-180.5],[19952.6,37.56,-180.8],[25118.9,37.56,-181.1],[31622.8,37.56,-181.5],[39810.7,37.56,-182.0],[50118.7,37.56,-182.5],[63095.7,37.55,-183.2],[79432.8,37.54,-184.1],[100000,37.53,-185.2],[125893,37.51,-186.5],[158489,37.48,-188.2],[199526,37.43,-190.3],[251189,37.35,-192.9],[316228,37.23,-196.1],[398107,37.04,-200.0],[501187,36.76,-204.6],[630957,36.35,-210.1],[794328,35.77,-216.1],[1e+06,34.98,-222.7],[1.25893e+06,33.97,-229.5],[1.58489e+06,32.73,-236.1],[1.99526e+06,31.29,-242.3],[2.51189e+06,29.69,-247.8],[3.16228e+06,27.95,-252.8],[3.98107e+06,26.13,-257.1],[5.01187e+06,24.24,-260.8],[6.30957e+06,22.31,-264.2],[7.94328e+06,20.35,-267.3],[1e+07,18.36,-270.3],[1.25893e+07,16.35,-273.3],[1.58489e+07,14.31,-276.4],[1.99526e+07,12.24,-279.8],[2.51189e+07,10.13,-283.7]];
+
+/* ---------- 計算 ---------- */
+const fitLine=p=>{const n=p.length;if(n<2)return null;let a=0,b=0,c=0,d=0;for(const[x,y]of p){a+=x;b+=y;c+=x*x;d+=x*y}const q=n*c-a*a;if(!q)return null;const m=(n*d-a*b)/q;return{m,k:(b-m*a)/n,n}};
+const C1=[{k:'a',vcc:5,color:'--s1',mk:'o'},{k:'b',vcc:10,color:'--s2',mk:'s'}];
+const calc1=()=>{const rb=num(S.e1.rb);return S.e1.rows.map(r=>{const o={};for(const{k}of C1){
+  const blank=!String(r[k+1]??'').trim(), vbb=blank?num(r.s):num(r[k+1]),vbe=num(r[k+2]),ic=num(r[k+3]),ib=(vbb-vbe)/rb*1000;
+  o[k]={vbb,vbe,ic,ib,hfe:ib>.5&&ic>0?ic/ib*1000:NaN}}return o})};
+const calc2=()=>S.e2.rows.map(r=>{const v=num(r.s);return S.e2.ib.map((_,j)=>{const ic=num(r['i'+j]);return{v,ic,p:ic*v}})});
+const pts3=()=>{const wrap=p=>S.e3.nowrap||!(p>30)?p:p-360;
+  const src=S.e3.csv||S.e3.rows.map(r=>[num(r.s),num(r.g),num(r.p)]);return src.map((r,i)=>({f:r[0],g:r[1],p:wrap(r[2]),i})).filter(o=>o.f>0).sort((a,b)=>a.f-b.f)};
+const calc3=()=>{const e=S.e3,vs=num(e.vs),vo=num(e.vo),A=vo/vs*1000,o={A,G:20*Math.log10(A),ph:360*num(e.f)*num(e.dt)/1000,Ap:(num(e.vcc)-num(e.vcg))/VT,ic:(num(e.vcc)-num(e.vcg))/3.3};
+  const p=pts3().filter(q=>ok(q.g));if(p.length>=2){const at=f=>{for(let i=1;i<p.length;i++)if(p[i-1].f<=f&&f<=p[i].f){const t=p[i].f===p[i-1].f?0:Math.log(f/p[i-1].f)/Math.log(p[i].f/p[i-1].f);return p[i-1].g+t*(p[i].g-p[i-1].g)}return NaN};
+    o.g10=at(1e4);if(ok(o.g10)){const L=o.g10-3;const x=(a,b)=>a.f*(b.f/a.f)**((L-a.g)/(b.g-a.g));
+      for(let i=p.length-1;i>0;i--)if(p[i-1].f<=1e4&&p[i-1].g<L&&p[i].g>=L){o.fl=x(p[i-1],p[i]);break}
+      for(let i=1;i<p.length;i++)if(p[i].f>=1e4&&p[i].g<L&&p[i-1].g>=L){o.fh=x(p[i-1],p[i]);break}}}
+  return o};
+
+/* ---------- グラフ ---------- */
+const specs={}, focusRow={i:-1};
+const nice=(lo,hi,n)=>{const r=(hi-lo)/n,p=10**Math.floor(Math.log10(r)),e=r/p;return p*(e>5?10:e>2?5:e>1?2:1)};
+const dom=(a,vals)=>{vals=vals.filter(v=>ok(v)&&(!a.log||v>0));let lo=Math.min(a.min,...vals),hi=Math.max(a.max,...vals);
+  if(a.log)return{...a,lo:lo<a.min*.98?10**Math.floor(Math.log10(lo)):lo,hi:hi>a.max*1.02?10**Math.ceil(Math.log10(hi)):Math.max(a.max,Math.min(hi,a.max*1.02))};
+  const tol=(a.max-a.min)*.02;if(lo>a.min-tol)lo=a.min;if(hi<a.max+tol)hi=a.max;const st=a.step&&(hi-lo)/a.step<=9?a.step:nice(lo,hi,6);if(lo<a.min)lo=Math.floor(lo/st)*st;if(hi>a.max)hi=Math.ceil(hi/st)*st;return{...a,lo,hi,st}};
+const MARK={o:(x,y,c,r=4.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`,
+  s:(x,y,c,r=4.5)=>`<rect x="${x-r+.5}" y="${y-r+.5}" width="${2*r-1}" height="${2*r-1}" fill="var(--bg)" stroke="${c}" stroke-width="2.2"/>`};
+const render=(sp,W,H)=>{
+  const L=62,R=sp.endLabels?58:14,T=10,B=44,all=sp.series.flatMap(s=>s.pts);
+  const X=dom(sp.x,all.map(p=>p[0])),Y=dom(sp.y,all.map(p=>p[1]));
+  const t=(a,v)=>a.log?Math.log10(v):v, sx=v=>L+(t(X,v)-t(X,X.lo))/(t(X,X.hi)-t(X,X.lo))*(W-L-R), sy=v=>H-B-(v-Y.lo)/(Y.hi-Y.lo)*(H-T-B);
+  let g='',minor='';const F='font-size="12" fill="var(--sub)"';
+  if(X.log){for(let e=Math.floor(Math.log10(X.lo));e<=Math.log10(X.hi);e++){for(let k=1;k<10;k++){const v=k*10**e;if(v<X.lo*.999||v>X.hi*1.001)continue;const x=sx(v);
+      minor+=`<path d="M${x} ${T}V${H-B}" stroke="var(--grid)" stroke-width="${k===1?1.2:.5}"/>`;
+      g+=`<path d="M${x} ${H-B}v${k===1?-7:-4}" stroke="var(--axis)"/>`;if(k===1)g+=`<text x="${x}" y="${H-B+17}" text-anchor="middle" ${F}>${v>=1e6?v/1e6+'M':v>=1e3?v/1e3+'k':v}</text>`}}}
+  else for(let i=Math.ceil(X.lo/X.st-1e-9);i*X.st<=X.hi+1e-9;i++){const v=+(i*X.st).toPrecision(10);minor+=`<path d="M${sx(v)} ${T}V${H-B}" stroke="var(--grid)"/>`;g+=`<path d="M${sx(v)} ${H-B}v-6" stroke="var(--axis)"/><text x="${sx(v)}" y="${H-B+17}" text-anchor="middle" ${F}>${v}</text>`}
+  for(let i=Math.ceil(Y.lo/Y.st-1e-9);i*Y.st<=Y.hi+1e-9;i++){const v=+(i*Y.st).toPrecision(10);minor+=`<path d="M${L} ${sy(v)}H${W-R}" stroke="var(--grid)"/>`;g+=`<path d="M${L} ${sy(v)}h6" stroke="var(--axis)"/><text x="${L-7}" y="${sy(v)+4}" text-anchor="end" ${F}>${String(v).replace('-','−')}</text>`}
+  g=minor+`<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="none" stroke="var(--axis)"/>`+g;
+  g+=`<text x="${(L+W-R)/2}" y="${H-7}" text-anchor="middle" font-size="13" fill="var(--ink)">${svb(esc(X.label))}</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--ink)">${svb(esc(Y.label))}</text>`;
+  const path=p=>p.map((q,i)=>(i?'L':'M')+sx(q[0]).toFixed(1)+' '+sy(q[1]).toFixed(1)).join('');
+  const id='c'+sp.id;g+=`<clipPath id="${id}"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath><g clip-path="url(#${id})">`;
+  for(const l of sp.lines){const p=l.pts.filter(q=>ok(q[0])&&ok(q[1])&&(!X.log||q[0]>0));if(p.length>1)g+=`<path d="${path(p)}" fill="none" stroke="var(${l.color})" stroke-width="${l.w||1.5}" ${l.dash?`stroke-dasharray="${l.dash}"`:''}/>`}
+  for(const s of sp.series)if(s.join&&s.pts.length>1)g+=`<path d="${path(s.pts)}" fill="none" stroke="var(${s.color})" stroke-width="2" stroke-linejoin="round"/>`;
+  g+='</g>';const hit=[];
+  for(const s of sp.series)for(const p of s.pts){const x=sx(p[0]),y=sy(p[1]);if(!s.bare)g+=MARK[s.mk||'o'](x,y,`var(${s.color})`);
+    if(p[2]===focusRow.i&&!s.bare)g+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;hit.push({x,y,t:`${s.name}　${sp.tip(p)}`})}
+  for(const l of sp.lines)if(l.label){const[a,b,anc]=l.label.at;const x=sx(a),y=sy(b);if(y>T+8)g+=`<text x="${x}" y="${y}" text-anchor="${anc||'end'}" font-size="12" fill="var(--ink)">${esc(l.label.text)}</text>`}
+  if(sp.endLabels){let used=[];for(const s of sp.series){const p=s.pts[s.pts.length-1];if(!p)continue;const x=sx(p[0])+11,y=sy(p[1])+4;if(used.some(u=>Math.abs(u[1]-y)<13&&Math.abs(u[0]-x)<50))continue;used.push([x,y]);g+=`<text x="${x}" y="${y}" font-size="12" fill="var(--ink)" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(s.end)}</text>`}}
+  if(!all.length)g+=`<text x="${(L+W-R)/2}" y="${T+24}" text-anchor="middle" font-size="13" fill="var(--sub)">数値を入れると点が出ます${sp.lines.some(l=>l.pred)?'（破線は計算による予想）':''}</text>`;
+  return{g,hit}};
+const draw=id=>{const sp=specs[id],f=$('#fig-'+id);if(!f)return;const sv=$('svg.plot',f),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const r=render(sp,W,H);sv.innerHTML=r.g;sp.hit=r.hit;
+  const it=[...sp.series.filter(s=>s.pts.length&&sp.series.length>1&&!sp.endLabels).map(s=>`<span><svg width="14" height="12">${MARK[s.mk||'o'](7,6,`var(${s.color})`,4)}</svg>${sb(esc(s.name))}</span>`),
+    ...sp.lines.filter(l=>l.name).map(l=>`<span><svg width="22" height="12"><path d="M0 6H22" stroke="var(${l.color})" stroke-width="2" ${l.dash?`stroke-dasharray="${l.dash}"`:''}/></svg>${esc(l.name)}</span>`)];
+  $('.lg',f).innerHTML=it.join('')};
+const cssVal=()=>{const o={};for(const r of document.styleSheets[0].cssRules)if(r.selectorText===':root'){for(const k of r.style)if(k.startsWith('--'))o[k]=r.style.getPropertyValue(k).trim();break}return o}; // 書き出しは常に明るい配色
+const svgText=id=>{const c=cssVal(),W=720,H=430,h=focusRow.i;focusRow.i=-1;const g=render(specs[id],W,H).g;focusRow.i=h;
+  return`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Hiragino Sans, sans-serif"><rect width="100%" height="100%" fill="#fff"/>${g.replace(/var\((--\w+)\)/g,(_,k)=>c[k])}</svg>`};
+const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+const png=id=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=2160;c.height=1290;c.getContext('2d').drawImage(im,0,0,2160,1290);c.toBlob(b=>dl(`実験2_${specs[id].file}.png`,b))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText(id))};
+const pgf=async id=>{const s=specs[id],q=p=>p.map(v=>`(${+v[0].toPrecision(6)},${+v[1].toPrecision(6)})`).join(' ');
+  const t=`\\begin{tikzpicture}\n\\begin{${s.x.log?'semilogxaxis':'axis'}}[wsaxis,width=0.9\\linewidth,height=7cm,xlabel={${s.x.tex}},ylabel={${s.y.tex}},xmin=${s.x.min},ymin=${s.y.min},legend pos=${s.leg||'north west'}]\n`
+    +s.series.filter(r=>r.pts.length).map(r=>`\\addplot+[${r.bare?'no marks':r.join?'mark=*':'only marks'}] coordinates {${q(r.pts)}};\n\\addlegendentry{${r.tex||r.name}}\n`).join('')
+    +s.lines.filter(l=>l.fit).map(l=>`\\addplot[no marks,dashed,forget plot] coordinates {${q(l.pts)}};\n`).join('')+`\\end{${s.x.log?'semilogxaxis':'axis'}}\n\\end{tikzpicture}\n`;
+  try{await navigator.clipboard.writeText(t);toast('LaTeX（PGFPlots）をコピーしました')}catch{dl(`実験2_${s.file}.tex`,t,'text/plain')}};
+const P=(name,pts)=>S.pred?[{pts,color:'--pred',dash:'5 4',pred:true,name}]:[];
+
+/* ---------- 各タブ ---------- */
+const VBE={min:0,max:.8,step:.1,label:'V_BE [V]',tex:'$V_{\\mathrm{BE}}$ [V]'},IC=(max)=>({min:0,max,step:5,label:'I_C [mA]',tex:'$I_{\\mathrm C}$ [mA]'});
+const inp=(r,k,ph='',lab='')=>`<input inputmode="decimal" autocomplete="off" data-r="${r}" data-k="${k}" value="${esc(TAB().rows[r][k])}" placeholder="${esc(ph)}" aria-label="${esc(lab)} ${r+1}行目">`;
+const TAB=()=>S[S.tab], fld=(k,l,obj,u,w)=>`<label><span>${l}</span><input data-f="${k}" data-o="${obj}" value="${esc((obj==='S'?S:TAB())[k])}" ${w||'inputmode="decimal" autocomplete="off"'}>${u?`<span>${u}</span>`:''}</label>`;
+const frow=(k,l,u)=>`<tr><td><label for="f-${k}">${l}</label></td><td><input id="f-${k}" data-f="${k}" data-o="T" value="${esc(TAB()[k])}" inputmode="decimal" autocomplete="off"></td><td>${u}</td></tr>`;
+const common=()=>fld('date','日付','S','','type="date"')+`<label><span>ランク</span><select data-f="rank" data-o="S">${['','O','Y','GR','BL'].map(r=>`<option value="${r}"${S.rank===r?' selected':''}>${r?`${r}（${RANK[r].join('–')}）`:'未選択'}</option>`).join('')}</select></label>`+fld('temp','室温','S','℃');
+const optUI=()=>`<div class="fields opt"><label><input type="checkbox" data-f="pred" data-o="S"${S.pred?' checked':''}><span>予想線（計算値）を重ねる</span></label>`+(S.tab==='e3'?`<label><span>位相</span><select data-f="nowrap" data-o="T"><option value="">反転を −180° に揃える</option><option value="1"${S.e3.nowrap?' selected':''}>元の値のまま</option></select></label>`:fld('beta','予想線の β','S'))+'</div>';
+const HINT='<p class="hint">Enter・↓で下の行、↑で上の行、Tabで右の欄へ移動。Excelの範囲はそのまま貼り付けられます。</p>';
+const rowX=i=>`<td class="x"><button class="rowx" data-x="${i}" tabindex="-1" title="この行を削除" aria-label="${i+1}行目を削除">×</button></td>`;
+const addUI=(l,ex)=>`<div class="add"><label for="addv">${l}</label><input id="addv" inputmode="decimal" autocomplete="off" placeholder="${ex}"><button class="btn" data-add>行を追加</button><span class="hint" style="margin:0">小さい順の位置に入ります</span></div>`;
+const T={
+e1:{name:'4.1 入力特性',charts:['vbeib','ibic'],
+  html:()=>`<div class="fields">${fld('rb','R_b 実測値','T','kΩ')}</div><p class="msg" id="msg"></p>
+  <div class="scroll"><table id="tbl"><thead><tr><th>設定</th>${C1.map(c=>`<th colspan="5" class="gl">V_CC = ${c.vcc} V</th>`).join('')}<th rowspan="2" class="x"></th></tr><tr><th>V_BB<small>V</small></th>${C1.map(()=>'<th class="gl">V_BB<small>実測 V</small></th><th>V_BE<small>V</small></th><th>I_C<small>mA</small></th><th>I_B<small>µA</small></th><th>I_C/I_B<small>倍</small></th>').join('')}</tr></thead><tbody>
+  ${TAB().rows.map((r,i)=>`<tr><td class="set">${inp(i,'s','','設定VBB')}</td>${C1.map(c=>`<td class="gl">${inp(i,c.k+1,r.s,'VBB')}</td><td>${inp(i,c.k+2,'','VBE')}</td><td>${inp(i,c.k+3,'','IC')}</td><td class="c" data-c="${c.k}ib${i}"></td><td class="c" data-c="${c.k}h${i}"></td>`).join('')}${rowX(i)}</tr>`).join('')}</tbody></table></div>
+  ${addUI('追加する V_BB [V]','1.32')}${HINT}<p class="hint">V_BB の実測欄が空なら、左の設定値で I_B =（V_BB − V_BE）/ R_b を計算します。</p><div class="res" id="res"></div>`,
+  update(){const d=calc1(),rk=RANK[S.rank],m=[],res=[];
+    d.forEach((o,i)=>C1.forEach(c=>{const v=o[c.k];put(c.k+'ib'+i,ok(v.ib)?v.ib.toFixed(2):'');put(c.k+'h'+i,sig(v.hfe));
+      if(v.ib<-.5)m.push(`${i+1}行目（${c.vcc} V）：V_BE が V_BB より大きいです。入力欄か単位を確認`);
+      else if(ok(v.hfe)&&v.ib>3&&(v.hfe<20||v.hfe>1000))m.push(`${i+1}行目（${c.vcc} V）：I_C/I_B が ${sig(v.hfe)} です。I_C は mA で入っていますか`)}));
+    const S1=[],S2=[],fits=[];for(const c of C1){const name=`V_CC = ${c.vcc} V`,tex=`$V_{\\mathrm{CC}}=${c.vcc}$ V`;
+      const a=d.map((o,i)=>[o[c.k].vbe,o[c.k].ib,i]).filter(p=>ok(p[0])&&ok(p[1])).sort((x,y)=>x[0]-y[0]);
+      const b=d.map((o,i)=>[o[c.k].ib,o[c.k].ic,i]).filter(p=>ok(p[0])&&ok(p[1])).sort((x,y)=>x[0]-y[0]);
+      S1.push({name,tex,color:c.color,mk:c.mk,pts:a,join:1});S2.push({name,tex,color:c.color,mk:c.mk,pts:b});
+      const f=fitLine(b.filter(p=>p[0]>=2));if(f){const x=b[b.length-1][0],h=f.m*1000;fits.push({pts:[[0,f.k],[x,f.m*x+f.k]],color:c.color,w:2,fit:1});
+        res.push(`<tr><td>${name}</td><td><b>${sig(h)}</b></td><td>${(h/(1+h)).toFixed(4)}</td><td>${rk?(h>=rk[0]&&h<=rk[1]?'範囲内':'範囲外'):'ランク未選択'}</td><td>${f.n}点</td></tr>`)}}
+    const vb=range(.3,.7,120);
+    specs.vbeib={id:'vbeib',file:'VBE-IB',title:'V_BE – I_B 特性',x:VBE,y:{min:0,max:50,step:10,label:'I_B [µA]',tex:'$I_{\\mathrm B}$ [$\\mu$A]'},series:S1,lines:P('予想',vb.map(v=>[v,ibOf(v)*1e6]).filter(p=>p[1]<45)),tip:p=>`V_BE ${sig(p[0],4)} V，I_B ${sig(p[1])} µA`};
+    specs.ibic={id:'ibic',file:'IB-IC',title:'I_B – I_C 特性',x:{min:0,max:50,step:10,label:'I_B [µA]',tex:'$I_{\\mathrm B}$ [$\\mu$A]'},y:IC(15),series:S2,lines:[...P(`予想 β=${sig(beta())}`,[[0,0],[42,42*beta()/1000]]),...fits],tip:p=>`I_B ${sig(p[0])} µA，I_C ${sig(p[1])} mA`};
+    msg(m.length?'w1':'',m.length?m.slice(0,3).join('／'):'V_BB を 0 → 1.5 V と上げながら、V_BE と I_C を入力してください。');
+    $('#res').innerHTML=res.length?sb(`<table><thead><tr><th>条件</th><th>β（傾き）</th><th>α</th><th>規格との比較</th><th>使った点</th></tr></thead><tbody>${res.join('')}</tbody></table><p class="hint">β は I_B ≥ 2 µA の点の直線近似の傾き、α = β/(1+β)。規格の測定条件は V_CE = 6 V、I_C = 2 mA。</p>`):''}},
+e2:{name:'4.2 出力特性',charts:['vceic'],
+  html:()=>`<p class="msg" id="msg" style="margin-top:0"></p>
+  <div class="scroll"><table id="tbl"><thead><tr><th rowspan="2">V_CE<small>V</small></th><th colspan="5" class="gl">I_C [mA]</th><th rowspan="2" class="gl">400 mWに<br>なる I_C<small>mA</small></th><th rowspan="2" class="x"></th></tr><tr>${S.e2.ib.map((b,j)=>`<th class="${j?'':'gl'}">I_B <input data-ib="${j}" value="${esc(b)}" inputmode="decimal" aria-label="IBの条件${j+1}"><small>µA</small></th>`).join('')}</tr></thead><tbody>
+  ${TAB().rows.map((r,i)=>`<tr><td class="set">${inp(i,'s','','VCE')}</td>${S.e2.ib.map((_,j)=>`<td class="${j?'':'gl'}" data-c="p${i}_${j}">${inp(i,'i'+j,'','IC')}</td>`).join('')}<td class="c gl" data-c="lim${i}"></td>${rowX(i)}</tr>`).join('')}</tbody></table></div>
+  ${addUI('追加する V_CE [V]','2.5')}${HINT}<p class="hint">300 mW 以上は黄、400 mW（最大コレクタ損失）以上は赤になります。V_CE は実測値に書き換えられます。</p><div class="res" id="res"></div>`,
+  update(){const d=calc2();let w=null;const res=[];
+    d.forEach((r,i)=>{const v=num(S.e2.rows[i].s);put('lim'+i,v>0?(400/v>150?'—':sig(400/v)):'—');r.forEach((c,j)=>{const td=$(`[data-c="p${i}_${j}"]`);td.classList.toggle('w1',c.p>=300&&c.p<400);td.classList.toggle('w2',c.p>=400);td.title=ok(c.p)?`${sig(c.p)} mW`:'';if(ok(c.p)&&(!w||c.p>w.p))w={...c,j}})});
+    const big=d.some(r=>r.some(c=>c.ic>150));
+    if(w&&w.p>=400)msg('w2',`定格超え：I_B ${S.e2.ib[w.j]} µA、V_CE ${sig(w.v)} V で ${Math.round(w.p)} mW（上限 400 mW）。すぐに V_CC を下げてください。値が正しいか、単位が mA かも確認。`);
+    else if(big)msg('w1','I_C が 150 mA を超えています。単位が mA か確認してください。');
+    else if(w&&w.p>=300)msg('w1',`注意：最大 ${Math.round(w.p)} mW（I_B ${S.e2.ib[w.j]} µA、V_CE ${sig(w.v)} V）。上限の 400 mW に近づいています。`);
+    else msg('',w?`ここまでの最大電力は ${sig(w.p)} mW です（上限 400 mW）。`:'I_B を一定に保ち、V_CE を上げながら I_C を入力してください。');
+    const ser=S.e2.ib.map((b,j)=>{const pts=d.map((r,i)=>[r[j].v,r[j].ic,i]).filter(p=>ok(p[0])&&ok(p[1])).sort((x,y)=>x[0]-y[0]),ib=num(b);
+      const f=fitLine(pts.filter(p=>p[0]>=2)),va=f&&f.n>=3&&f.m>0?f.k/f.m:NaN;let i5=NaN;for(let i=1;i<pts.length;i++){const[a,c]=[pts[i-1],pts[i]];if(a[0]<=5&&5<=c[0]&&c[0]>a[0])i5=a[1]+(c[1]-a[1])*(5-a[0])/(c[0]-a[0])}
+      if(pts.length&&ib>0)res.push(`<tr><td>${esc(b)} µA</td><td>${ok(i5)?sig(i5):'—'}</td><td>${ok(i5)?sig(i5/ib*1000):'—'}</td><td>${va>0?sig(va,2)+' V':'—'}</td><td>${sig(Math.max(0,...pts.map(p=>p[0]*p[1])))} mW</td></tr>`);
+      return{name:`I_B = ${b} µA`,tex:`$I_{\\mathrm B}=${b}\\,\\mu$A`,end:`${b} µA`,color:'--o'+j,pts,join:1}});
+    const xs=[...range(0,.5,40),...range(.6,10,20)],pr=S.pred?S.e2.ib.map(num).filter(b=>b>0).map((b,i)=>({pts:xs.map(v=>[v,icOut(b*1e-6,v)*1e3]),color:'--pred',dash:'5 4',pred:true,name:i?'':`予想 β=${sig(beta())}`})):[];
+    specs.vceic={id:'vceic',file:'VCE-IC',title:'V_CE – I_C 特性',endLabels:1,x:{min:0,max:10,step:2,label:'V_CE [V]',tex:'$V_{\\mathrm{CE}}$ [V]'},y:{...IC(45),step:10},series:ser,
+      lines:[...pr,{pts:range(2.5,14,80).map(v=>[v,400/v]),color:'--bad',w:2,label:{text:'上限 400 mW',at:[8.6,42.3]}}],tip:p=>`V_CE ${sig(p[0])} V，I_C ${sig(p[1])} mA（${sig(p[0]*p[1])} mW）`};
+    $('#res').innerHTML=res.length?sb(`<table><thead><tr><th>I_B</th><th>I_C（5 V）[mA]</th><th>I_C/I_B</th><th>アーリー電圧</th><th>最大電力</th></tr></thead><tbody>${res.join('')}</tbody></table><p class="hint">5 V の値は前後の点から補間。アーリー電圧は V_CE ≥ 2 V の点（3点以上）を直線近似し、I_C = 0 へ延長した目安。温度上昇の影響も含みます。</p>`):''}},
+e3:{name:'4.3 増幅回路',charts:['gain','phase'],
+  html:()=>`<h2>波形の測定</h2><p class="msg" id="msg"></p><div class="pair"><table class="form"><tbody>${frow('vcc','V_CC','V')}${frow('vcg','V_CG 直流値','V')}${frow('f','周波数','kHz')}${frow('vs','v_s','mVp-p')}${frow('vo','v_CG 変化分','Vp-p')}${frow('dt','時間差 Δt','µs')}${frow('rb2','R_B2','kΩ')}</tbody></table><div class="res" id="res"></div></div>
+  <h2>周波数特性</h2><div class="btns" style="margin-bottom:8px"><button class="btn" id="loadcsv">SCOPYのCSVを読み込む</button>${S.e3.csv?'<button class="btn" id="dropcsv">CSVを外して手入力に戻す</button>':''}</div>
+  ${S.e3.csv?`<p class="msg">${esc(S.e3.csvName)}：${S.e3.csv.length}点を表示中</p>`:`<div class="scroll"><table id="tbl"><thead><tr><th>周波数<small>Hz</small></th><th class="gl">ゲイン<small>dB</small></th><th>位相<small>°</small></th><th class="x"></th></tr></thead><tbody>${TAB().rows.map((r,i)=>`<tr><td class="set">${inp(i,'s','','周波数')}</td><td class="gl">${inp(i,'g','','ゲイン')}</td><td>${inp(i,'p','','位相')}</td>${rowX(i)}</tr>`).join('')}</tbody></table></div>${addUI('追加する周波数 [Hz]','2000')}${HINT}`}
+  <p class="hint">CSVはこのページにドロップしても読み込めます。</p>`,
+  update(){const c=calc3(),e=S.e3,row=(a,b)=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`;let h='';
+    if(ok(c.ic))h+=row('I_C（R_L = 3.3 kΩ として）',sig(c.ic)+' mA');if(ok(c.A)&&c.A>0)h+=row('増幅度 |A_v|',sig(c.A)+' 倍')+row('ゲイン G',c.G.toFixed(1)+' dB');
+    if(ok(c.Ap))h+=row('増幅度の見込み (V_CC − V_CG)/V_T',`${sig(c.Ap)} 倍（${ok(Math.log10(c.Ap))?(20*Math.log10(c.Ap)).toFixed(1):'—'} dB）`);if(ok(c.ph))h+=row('位相差（大きさ）',sig(c.ph)+'°');
+    if(ok(c.g10))h+=row('周波数特性の 10 kHz ゲイン',c.g10.toFixed(1)+' dB')+row('−3 dB 周波数（低域／高域）',`${hz(c.fl)} ／ ${hz(c.fh)}`);if(ok(c.g10)&&c.A>0)h+=row('波形との差',(c.g10-c.G).toFixed(1)+' dB');
+    $('#res').innerHTML=h?sb(`<table>${h}</table>`):'';
+    const vcg=num(e.vcg),vo=num(e.vo);
+    if(ok(vcg)&&(vcg<2.5||vcg>3.5))msg('w1',`V_CG が ${sig(vcg)} V です。目標の約3 V になるよう R_B2 を調整してください（小さくすると上がります）。`);
+    else if(vo>1.5)msg('w1',`出力が ${sig(vo)} Vp-p です。目標は約1 Vp-p（振幅0.5 V）。波形がつぶれていないか確認してください。`);
+    else msg('','v_s は mVp-p、v_CG は Vp-p で入力すると、増幅度・ゲインを計算します。');
+    const p=pts3(),bare=!!e.csv,s=(k,n)=>[{name:n,color:'--s1',pts:p.filter(q=>ok(q[k])).map(q=>[q.f,q[k],bare?-2:q.i]),join:1,bare}],x={min:10,max:25e6,log:1,label:'周波数 [Hz]',tex:'周波数 [Hz]'};
+    const l3=ok(c.g10)?[{pts:[[1,c.g10-3],[1e9,c.g10-3]],color:'--sub',w:1.2,dash:'2 3',name:'10 kHz から −3 dB'}]:[];
+    specs.gain={id:'gain',file:'周波数特性_ゲイン',leg:'south west',title:'ゲイン',x,y:{min:0,max:45,step:10,label:'ゲイン [dB]',tex:'ゲイン [dB]'},series:s('g','ゲイン'),lines:[...P('予想',BODE.map(q=>[q[0],q[1]])),...l3],tip:q=>`${hz(q[0])}，${q[1].toFixed(1)} dB`};
+    specs.phase={id:'phase',file:'周波数特性_位相',leg:'south west',title:'位相',x,y:{min:-315,max:-90,step:45,label:'位相 [°]',tex:'位相 [deg]'},series:s('p','位相'),lines:P('予想',BODE.map(q=>[q[0],q[2]])),tip:q=>`${hz(q[0])}，${q[1].toFixed(1)}°`}}}};
+const put=(k,v)=>{const td=$(`[data-c="${k}"]`);if(td)td.textContent=v};
+const msg=(c,t)=>{const m=$('#msg');m.className='msg '+c;m.innerHTML=sb(esc(t))};
+const update=()=>{T[S.tab].update();for(const i of $$('#tbl td input'))i.classList.toggle('ng',!!i.value.trim()&&!ok(num(i.value)));T[S.tab].charts.forEach(draw)};
+const show=()=>{focusRow.i=-1;$('nav').innerHTML=Object.entries(T).map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${t.name}</button>`).join('');
+  $('#rec').innerHTML=common();$('.data').innerHTML=sb(T[S.tab].html());
+  $('.charts').innerHTML=optUI()+T[S.tab].charts.map(id=>`<figure id="fig-${id}"><figcaption><span class="tt"></span><span class="lg"></span><button class="txt mini" data-png="${id}">PNGで保存</button><button class="txt mini" data-pgf="${id}">LaTeXをコピー</button></figcaption><svg class="plot" role="img" ${T[S.tab].charts.length===1?'style="height:min(560px,64vh)"':''}></svg><div class="tip"></div></figure>`).join('');
+  update();for(const id of T[S.tab].charts){$(`#fig-${id} .tt`).innerHTML=sb(esc(specs[id].title));$(`#fig-${id} svg.plot`).setAttribute('aria-label',specs[id].title)}};
+
+/* ---------- 操作 ---------- */
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(t){S.tab=t;show();save()}};
+const D=$('.data');
+const onInput=e=>{const t=e.target,d=t.dataset;
+  if(d.r!==undefined){TAB().rows[d.r][d.k]=t.value;if(d.k==='s'&&S.tab==='e1')for(const c of C1)$(`[data-r="${d.r}"][data-k="${c.k}1"]`).placeholder=t.value}
+  else if(d.ib!==undefined)S.e2.ib[d.ib]=t.value;
+  else if(d.f)(d.o==='S'?S:TAB())[d.f]=d.f==='pred'?t.checked:d.f==='nowrap'?!!t.value:t.value;
+  else return;update();save()};
+for(const el of [D,$('#rec'),$('.charts')])el.addEventListener('input',onInput);
+D.addEventListener('focusin',e=>{const r=e.target.dataset.r;focusRow.i=r===undefined?-1:+r;if(r!==undefined){e.target.select();if(e.target.dataset.k!=='s')lastK=e.target.dataset.k}T[S.tab].charts.forEach(draw)});
+const go=(r,k)=>{const n=$(`[data-r="${r}"][data-k="${k}"]`);if(n){n.focus();n.scrollIntoView({block:'nearest'})}return n};
+let lastK=''; // 直前に入力していた列。行を追加したらその条件の列へ移る
+const sortRows=()=>{const key=r=>{const v=num(r.s);return ok(v)?v:Number.MAX_VALUE},a=TAB().rows,b=[...a].sort((x,y)=>key(x)-key(y));TAB().rows=b;return b.some((r,i)=>r!==a[i])};
+// 表を作り直しても、入力中のセルと横スクロールの位置を保つ
+const rebuild=(row,k)=>{const x=$('.scroll')?.scrollLeft||0;show();const n=$('.scroll');if(n)n.scrollLeft=x;if(row)go(TAB().rows.indexOf(row),k)};
+const resort=()=>{const a=document.activeElement?.dataset||{},row=a.r===undefined?null:TAB().rows[a.r];if(sortRows()){rebuild(row,a.k);save()}};
+const addRow=()=>{const el=$('#addv'),v=num(el.value);if(!ok(v)||(S.tab==='e3'&&v<=0)){toast('追加する値を数字で入れてください');el.focus();return}
+  const k=S.tab==='e1'?(lastK[0]==='b'?'b2':'a2'):S.tab==='e2'?(/^i\d$/.test(lastK)?lastK:'i0'):'g';
+  let row=TAB().rows.find(r=>num(r.s)===v);if(row)toast('その値の行はすでにあります');else{row={s:el.value.normalize('NFKC').trim()};TAB().rows.push(row);sortRows()}
+  rebuild(row,k);save()};
+const dropRow=i=>{const t=S.tab,[row]=TAB().rows.splice(i,1);rebuild();save();toast(`${row.s||'空'} の行を削除しました`,()=>{S.tab=t;TAB().rows.push(row);sortRows();rebuild();save()})};
+D.addEventListener('change',e=>{if(e.target.dataset.k==='s')setTimeout(resort)});
+D.addEventListener('keydown',e=>{const{r,k}=e.target.dataset;if(e.target.id==='addv'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addRow();return}if(r===undefined||e.isComposing)return;
+  if(e.key==='Enter'||e.key==='ArrowDown'){e.preventDefault();go(+r+1,k)}else if(e.key==='ArrowUp'){e.preventDefault();go(+r-1,k)}});
+D.addEventListener('paste',e=>{const{r,k}=e.target.dataset;if(r===undefined)return;const t=e.clipboardData.getData('text').replace(/\r/g,'').replace(/\n+$/,'');if(!/[\t\n]/.test(t))return;e.preventDefault();
+  const ks=[...new Set($$('#tbl td input').map(i=>i.dataset.k))],c0=ks.indexOf(k),rows=TAB().rows;t.split('\n').forEach((l,i)=>{const R=rows[+r+i]??(rows[+r+i]={s:''});l.split('\t').forEach((v,j)=>{if(ks[c0+j])R[ks[c0+j]]=v.trim()})});const row=rows[r];sortRows();rebuild(row,k);save();toast('貼り付けました')});
+let mode='';const pick=m=>{mode=m;$('#file').click()};
+D.addEventListener('click',e=>{const t=e.target;if(t.dataset.add!==undefined)addRow();else if(t.dataset.x!==undefined)dropRow(+t.dataset.x);else if(t.id==='loadcsv')pick('csv');else if(t.id==='dropcsv'){if(confirm('読み込んだCSVを表示から外しますか？（元のファイルは消えません）')){S.e3.csv=null;S.e3.csvName='';show();save()}}});
+const G=$('.charts');
+G.addEventListener('click',e=>{const d=e.target.dataset;if(d.png)png(d.png);if(d.pgf)pgf(d.pgf)});
+G.addEventListener('pointermove',e=>{const f=e.target.closest('figure');if(!f)return;const sv=$('svg.plot',f),b=sv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,tip=$('.tip',f);let m=null,q=900;for(const h of specs[f.id.slice(4)].hit||[]){const d=(h.x-x)**2+(h.y-y)**2;if(d<q){q=d;m=h}}
+  if(!m){tip.style.display='none';return}tip.innerHTML=sb(esc(m.t));tip.style.display='block';tip.style.left=Math.max(4,Math.min(f.clientWidth-tip.offsetWidth-4,sv.offsetLeft+m.x-tip.offsetWidth/2))+'px';tip.style.top=Math.max(2,sv.offsetTop+m.y-38)+'px'});
+G.addEventListener('pointerout',e=>{const f=e.target.closest('figure');if(f&&!f.contains(e.relatedTarget))$('.tip',f).style.display='none'});
+const loadCSV=(text,name)=>{const L=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim()),sep=L.some(l=>l.includes('\t'))?'\t':',',R=L.map(l=>l.split(sep).map(s=>s.trim().replace(/^"|"$/g,'')));
+  const hi=R.findIndex(r=>r.some(c=>/freq|周波数/i.test(c))&&r.some(c=>/mag|gain|dB|ゲイン/i.test(c)));if(hi<0){toast('周波数とゲインの列が見つかりません');return}
+  const H=R[hi],fi=H.findIndex(c=>/freq|周波数/i.test(c)),gi=H.findIndex(c=>/mag|gain|dB|ゲイン/i.test(c)),pi=H.findIndex(c=>/phase|位相/i.test(c));
+  const p=R.slice(hi+1).map(r=>[num(r[fi]),num(r[gi]),pi<0?NaN:num(r[pi])]).filter(r=>r[0]>0&&ok(r[1]));if(!p.length){toast('数値の行がありません');return}
+  S.e3.csv=p;S.e3.csvName=name;S.tab='e3';show();save();toast(`${p.length}点を読み込みました`)};
+const restore=t=>{let d;try{d=JSON.parse(t)}catch{}if(!valid(d)){toast('このファイルは実験2のバックアップではありません');return}if(confirm('今の記録をバックアップの内容に置き換えますか？')){S=d;show();save();toast('復元しました')}};
+const take=async f=>{if(!f)return;const t=await f.text();/\.json$/i.test(f.name)?restore(t):loadCSV(t,f.name)};
+$('#file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');take(e.dataTransfer.files[0])});
+$('#rest').onclick=()=>pick('json');
+$('#bak').onclick=()=>dl(`実験2_記録_${S.date||today()}.json`,JSON.stringify(S,null,1),'application/json');
+$('#clr').onclick=()=>{if(confirm(`「${T[S.tab].name}」の入力をすべて消しますか？元に戻せません。`)){S[S.tab]=INIT[S.tab]();show();save()}};
+const csvText=()=>{const t=S.tab,q=v=>/[",\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v??'';let R;
+  if(t==='e1'){const d=calc1();R=[['設定VBB[V]',...C1.flatMap(c=>['VBB[V]','VBE[V]','IC[mA]','IB[uA]','IC/IB'].map(h=>`${c.vcc}V:${h}`))],...d.map((o,i)=>[S.e1.rows[i].s,...C1.flatMap(c=>[S.e1.rows[i][c.k+1],S.e1.rows[i][c.k+2],S.e1.rows[i][c.k+3],ok(o[c.k].ib)?o[c.k].ib.toFixed(3):'',sig(o[c.k].hfe,4)])]),[],['Rb[kΩ]',S.e1.rb]]}
+  else if(t==='e2')R=[['VCE[V]',...S.e2.ib.map(b=>`IC[mA] IB=${b}uA`)],...S.e2.rows.map(r=>[r.s,...S.e2.ib.map((_,j)=>r['i'+j])])];
+  else{const e=S.e3,c=calc3();R=[['VCC[V]',e.vcc],['VCG[V]',e.vcg],['f[kHz]',e.f],['vs[mVp-p]',e.vs],['vCG[Vp-p]',e.vo],['dt[us]',e.dt],['RB2[kΩ]',e.rb2],['増幅度',sig(c.A,4)],['ゲイン[dB]',ok(c.G)?c.G.toFixed(2):''],[],['周波数[Hz]','ゲイン[dB]','位相[deg]'],...(e.csv?e.csv.map(r=>r.map(v=>ok(v)?+v.toPrecision(7):'')):e.rows.map(r=>[r.s,r.g,r.p]))]}
+  R.push(['日付',S.date],['ランク',S.rank],['室温[℃]',S.temp]);return R.map(r=>r.map(q).join(',')).join('\r\n')};
+$('#csv').onclick=()=>dl(`実験2_${T[S.tab].name.replace(' ','_')}_${S.date||today()}.csv`,'\ufeff'+csvText(),'text/csv');
+new ResizeObserver(()=>T[S.tab].charts.forEach(draw)).observe(G);
+show();
+</script>
+</body>
+</html>
